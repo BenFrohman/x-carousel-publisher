@@ -1,0 +1,14 @@
+{
+  "name": "GBK Playbook 01 - Token-Budget & Usage Autopilot",
+  "main_text": "Your agent burns tokens on build logs, lockfiles and base64 blobs.\n\nGBK Playbook 01: Token-Budget & Usage Autopilot. Gate shell output, web fetches and logs through token-gatekeeper before they hit context.\n\n599,226 -> 7,837 tokens (-98.7%).\n\nMIT repo in the reply.",
+  "main_images": [
+    "playbook01-cards/card_01_cover.png",
+    "playbook01-cards/card_02_problem.png",
+    "playbook01-cards/card_03_pipeline.png",
+    "playbook01-cards/card_04_autopilot.png"
+  ],
+  "reply_text": "MIT repo: https://github.com/BenFrohman/token-budget-autopilot\nGate it wraps: https://github.com/BenFrohman/token-gatekeeper",
+  "reply_images": [
+    "playbook01-cards/card_05_install.png"
+  ]
+}

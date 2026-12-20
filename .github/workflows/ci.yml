@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04  # ubuntu-latest (26.04) has no Python 3.9 builds in setup-python
+    strategy:
+      matrix:
+        python-version: ["3.9", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Compile
+        run: python3 -m py_compile scripts/x_drop.py tests/test_x_drop.py tools/render_cards.py
+      - name: Unit tests (includes local mock X API v2 end-to-end publish)
+        run: python3 -m unittest discover -s tests -v
+      - name: Example drop dry-run
+        run: python3 scripts/x_drop.py examples/playbook01-drop.json --dry-run
+      - name: Example drop validate (JSON)
+        run: python3 scripts/x_drop.py validate examples/playbook01-drop.json --json
+      - name: Example drop bundle
+        run: python3 scripts/x_drop.py examples/playbook01-drop.json --bundle x-drop-bundle && ls -la x-drop-bundle
