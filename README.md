@@ -56,6 +56,60 @@ Exit codes: `0` pass, `1` lint / validation / publish failure, `2` usage error.
 - If the main post goes live but the reply fails, the receipt records the live main post URL and says to post the first reply by hand; exit `1`.
 - `drop-receipt.json` carries both post URLs, media ids, the manifest SHA-256, the API calls made, and a `receipt_sha256` stamp.
 
+## Setting up `X_OAUTH2_ACCESS_TOKEN`
+
+`--dry-run` and `--bundle` need no credentials. Only `--publish` needs a token, and it reads it only from the environment.
+
+**1. Create or configure an X Developer app.** Sign in to the [X Developer Portal](https://developer.x.com/en/portal/dashboard) and create a Project and App (or open an existing App). Under the App's **User authentication settings**, enable **OAuth 2.0**. Choose the app type that fits your use (a confidential client such as **Web App** can refresh tokens; a **Native App** is a public client), set the callback and website URLs your OAuth 2.0 flow requires, and save. Your App's API access tier must allow posting and media upload.
+
+**2. Request the required scopes.** When you authorize the App as your user with OAuth 2.0 Authorization Code Flow with PKCE, request these scopes:
+
+| Scope | Why `x_drop.py` needs it |
+|---|---|
+| `tweet.write` | Create the main carousel post and the first self-reply |
+| `tweet.read` | Read post data returned by the API |
+| `users.read` | Identify the authorized user |
+| `media.write` | Upload the card images with `POST /2/media/upload` |
+
+Add `offline.access` only if you want a refresh token so you can renew an expired access token without re-authorizing. Follow the portal's current OAuth 2.0 user-context guide for the exact authorization and token-exchange requests.
+
+**3. Store the token only as an environment variable or vault environment secret.** Never paste the token into a file, manifest, script, workflow YAML, README, or git commit, and never pass it on a command line that gets saved in shell history.
+
+Local shell, for the current session only (typed at a hidden prompt so it is not echoed or saved in history):
+
+```bash
+read -rs X_OAUTH2_ACCESS_TOKEN && export X_OAUTH2_ACCESS_TOKEN
+```
+
+GitHub Actions: save it as a repository secret named `X_OAUTH2_ACCESS_TOKEN` (**Settings → Secrets and variables → Actions → New repository secret**), then expose it to a step only through `env`:
+
+```yaml
+      - name: Publish approved drop
+        env:
+          X_OAUTH2_ACCESS_TOKEN: ${{ secrets.X_OAUTH2_ACCESS_TOKEN }}
+        run: python3 scripts/x_drop.py drop.json --publish --confirm
+```
+
+Other environments: put it in your host's vault or secret manager as an environment secret with the same name. If a token is ever exposed, revoke it in the Developer Portal and issue a new one.
+
+Check that the variable is present without printing its value:
+
+```bash
+[ -n "$X_OAUTH2_ACCESS_TOKEN" ] && echo "token is set" || echo "token is not set"
+```
+
+**4. Dry-run first, publish only after explicit human confirmation.**
+
+```bash
+# Always verify the manifest and preview both posts first
+python3 scripts/x_drop.py drop.json --dry-run
+
+# Only after a human has reviewed the dry-run and explicitly approved posting
+python3 scripts/x_drop.py drop.json --publish --confirm
+```
+
+`--publish` refuses without `--confirm`, and refuses if the manifest fails validation. After a successful publish, `drop-receipt.json` records both post URLs, media ids, the manifest SHA-256, the API calls made, and a `receipt_sha256` stamp. It never writes the token. `drop-receipt.json` is listed in `.gitignore`.
+
 ## Quickstart
 
 ```bash
