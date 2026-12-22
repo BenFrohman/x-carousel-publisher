@@ -4,7 +4,7 @@ description: Prepare and publish propagation-first X drops — a native 4-card i
 license: MIT
 ---
 
-# X Carousel & Reply-Chain Publisher (GBK Playbook 04 // Kira)
+# X Carousel & Reply-Chain Publisher (GBS Playbook 04 // Sven)
 
 ## Core rule
 
@@ -16,7 +16,7 @@ The main post is pure native media: up to 4 image cards, no outbound link, no ha
 
 ```json
 {
-  "name": "GBK Playbook 01 - Token-Budget & Usage Autopilot",
+  "name": "GBS Playbook 01 - Token-Budget & Usage Autopilot",
   "main_text": "Link-free main post text, <= 280 X-weighted characters",
   "main_images": ["cards/card_01.png", "cards/card_02.png", "cards/card_03.png", "cards/card_04.png"],
   "reply_text": "MIT repo: https://github.com/<owner>/<repo>",

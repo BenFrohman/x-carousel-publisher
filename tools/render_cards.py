@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render the 5-card GBK Playbook 04 visual deck (1600x1050 PNG) with headless Chrome.
+"""Render the 5-card GBS Playbook 04 visual deck (1600x1050 PNG) with headless Chrome.
 
 Usage: python3 tools/render_cards.py
 Reads live data (the example drop manifest, its dry-run output, and the unit-test
@@ -16,7 +16,7 @@ import tempfile
 
 KIT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CARDS = os.path.join(KIT, "cards")
-PORTRAIT = os.path.join(KIT, "cards", "assets", "kira_concept_b_noir.png")
+PORTRAIT = os.path.join(KIT, "cards", "assets", "sven_avatar.png")
 CHROME = shutil.which("google-chrome") or shutil.which("chromium") or shutil.which("chromium-browser")
 W, H = 1600, 1050
 REPO = "https://github.com/BenFrohman/x-carousel-publisher"
@@ -33,15 +33,17 @@ CSS = FONTS + """
 html,body { width:1600px; height:1050px; overflow:hidden; background:#08090B; }
 body { color:#F4F6F8; font-family:'Inter',sans-serif; position:relative;
   background:
-    radial-gradient(1200px 700px at 85% 10%, rgba(166,176,189,0.07), transparent 60%),
+    radial-gradient(1200px 700px at 85% 10%, rgba(16,185,129,0.09), transparent 60%),
     linear-gradient(#08090B,#08090B); }
 .frame { position:absolute; inset:28px; border:1px solid #1E232B; pointer-events:none; }
-.frame:after { content:''; position:absolute; left:-1px; top:-1px; width:64px; height:64px; border-left:2px solid #A6B0BD; border-top:2px solid #A6B0BD; }
-.frame:before { content:''; position:absolute; right:-1px; bottom:-1px; width:64px; height:64px; border-right:2px solid #A6B0BD; border-bottom:2px solid #A6B0BD; }
+.frame:after { content:''; position:absolute; left:-1px; top:-1px; width:64px; height:64px; border-left:2px solid #34D399; border-top:2px solid #34D399; }
+.frame:before { content:''; position:absolute; right:-1px; bottom:-1px; width:64px; height:64px; border-right:2px solid #34D399; border-bottom:2px solid #34D399; }
 .top { position:absolute; left:88px; right:88px; top:64px; display:flex; justify-content:space-between; align-items:center;
   font-family:'JetBrains Mono',monospace; font-size:20px; letter-spacing:3px; color:#A6B0BD; }
 .top .brand { color:#F4F6F8; font-weight:600; }
 .rule { position:absolute; left:88px; right:88px; height:1px; background:#1E232B; }
+.rule[style='top:112px'] { background:linear-gradient(to right, #10B981 0, #10B981 120px, #1E232B 120px); }
+.em { color:#34D399; }
 .foot { position:absolute; left:88px; right:88px; bottom:56px; display:flex; justify-content:space-between;
   font-family:'JetBrains Mono',monospace; font-size:18px; letter-spacing:2.5px; color:#A6B0BD; }
 .wrap { position:absolute; left:88px; right:88px; top:150px; }
@@ -65,7 +67,7 @@ def page(body, extra_css=""):
 
 
 def header(right):
-    return f"<div class='top'><span class='brand'>GBK // KIRA</span><span>{e(right)}</span></div><div class='rule' style='top:112px'></div>"
+    return f"<div class='top'><span class='brand'>GBS <span class='em'>//</span> SVEN</span><span>{e(right)}</span></div><div class='rule' style='top:112px'></div>"
 
 
 def footer(left, right):
@@ -119,7 +121,7 @@ def blended_portrait(tmp):
             if lum < 22:
                 t = lum / 22.0
                 px[x, y] = tuple(round(bg[i] * (1 - t) + (r, g, b)[i] * t) for i in range(3))
-    out = os.path.join(tmp, "kira.png")
+    out = os.path.join(tmp, "sven.png")
     im.save(out)
     return out
 
@@ -133,7 +135,7 @@ def card_cover(d, tmp):
       -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 30%, #000 100%), linear-gradient(to bottom, #000 82%, transparent 100%);
       -webkit-mask-composite: source-in; }
     .copy { position:absolute; left:88px; top:196px; width:800px; z-index:2; }
-    .tag { display:inline-block; border:1px solid #A6B0BD; padding:10px 18px; font-family:'JetBrains Mono',monospace; font-size:20px; letter-spacing:4px; color:#F4F6F8; }
+    .tag { display:inline-block; border:1px solid #10B981; padding:10px 18px; font-family:'JetBrains Mono',monospace; font-size:20px; letter-spacing:4px; color:#F4F6F8; }
     h1.cover { font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:112px; line-height:0.96; letter-spacing:-3px; margin-top:44px; }
     h1.cover span { display:block; color:#A6B0BD; }
     .sub { margin-top:40px; font-size:32px; line-height:1.38; color:#F4F6F8; width:660px; font-weight:400; }
@@ -146,12 +148,12 @@ def card_cover(d, tmp):
     <div class='pic'><img src='file://{portrait}'></div>
     {header("DISTRIBUTION SERIES")}
     <div class='copy'>
-      <div class='tag'>GBK PLAYBOOK 04 // KIRA</div>
+      <div class='tag'>GBS PLAYBOOK 04 // SVEN</div>
       <h1 class='cover'>X CAROUSEL<span>PUBLISHER</span></h1>
       <div class='sub'>One-command 4-card native carousel + instant link-in-reply drops built for maximum X reach</div>
       <div class='meta'><div class='chip'>SKILL.md</div><div class='chip'>x_drop.py</div><div class='chip'>DROP RECEIPT</div><div class='chip'>MIT</div></div>
     </div>
-    <div class='name'><b>KIRA</b>GBK MASCOT</div>
+    <div class='name'><b>SVEN</b>GBS MASCOT</div>
     {footer("X CAROUSEL & REPLY-CHAIN PUBLISHER", "PLAYBOOK 04 / 04")}
     """
     return page(body, css)
@@ -222,7 +224,7 @@ def card_why(d):
         </div>
       </div>
     </div>
-    {footer("GBK PLAYBOOK 04 // KIRA", "LINK-IN-REPLY")}
+    {footer("GBS PLAYBOOK 04 // SVEN", "LINK-IN-REPLY")}
     """
     return page(body, css)
 
@@ -283,7 +285,7 @@ def card_manifest(d):
         </div>
       </div>
     </div>
-    {footer("GBK PLAYBOOK 04 // KIRA", "drop.json")}
+    {footer("GBS PLAYBOOK 04 // SVEN", "drop.json")}
     """
     return page(body, css)
 
@@ -343,7 +345,7 @@ def card_flow(d):
         </div>
       </div>
     </div>
-    {footer("GBK PLAYBOOK 04 // KIRA", "scripts/x_drop.py")}
+    {footer("GBS PLAYBOOK 04 // SVEN", "scripts/x_drop.py")}
     """
     return page(body, css)
 
@@ -381,7 +383,7 @@ def card_quickstart(d):
       </div>
       <div class='res'><div><div class='k'>UNIT TESTS</div><div class='v'>{t} tests {verdict}</div></div><div><div class='k'>EXAMPLE DRY-RUN</div><div class='v'>{d['passed']}/{d['total']} checks passed</div></div><div><div class='k'>DEPENDENCIES</div><div class='v'>Python 3 stdlib only</div></div><div><div class='k'>LICENSE</div><div class='v'>MIT</div></div></div>
     </div>
-    {footer("GBK // KIRA", "MIT © 2026 BENJAMIN FROHMAN")}
+    {footer("GBS // SVEN", "MIT © 2026 BENJAMIN FROHMAN")}
     """
     return page(body, css)
 

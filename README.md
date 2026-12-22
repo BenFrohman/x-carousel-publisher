@@ -1,6 +1,6 @@
 # X Carousel & Reply-Chain Publisher
 
-**GBK Playbook 04 // Kira** — one-command 4-card native carousel + instant link-in-reply drops built for maximum X reach.
+**GBS Playbook 04 // Sven** — one-command 4-card native carousel + instant link-in-reply drops built for maximum X reach.
 
 The main post is pure native media: up to 4 image cards, no outbound link, no hashtag spam. The install card (Card 5) and the repo URL go in the **immediate first self-reply**, so readers who click in get the link with zero friction while the main post stays eligible for full native feed distribution. (Link-in-reply is a widely reported ranking heuristic, not a published guarantee.)
 
@@ -8,12 +8,12 @@ The kit pairs a drop-in Grok Bot skill ([skill/SKILL.md](skill/SKILL.md)) with a
 
 ## The drop manifest
 
-[`examples/playbook01-drop.json`](examples/playbook01-drop.json) models a real 4+1 Kira playbook drop (GBK Playbook 01, Token-Budget Autopilot):
+[`examples/playbook01-drop.json`](examples/playbook01-drop.json) models a real 4+1 Sven playbook drop (GBS Playbook 01, Token-Budget Autopilot):
 
 ```json
 {
-  "name": "GBK Playbook 01 - Token-Budget & Usage Autopilot",
-  "main_text": "Your agent burns tokens on build logs, lockfiles and base64 blobs.\n\nGBK Playbook 01: Token-Budget & Usage Autopilot. Gate shell output, web fetches and logs through token-gatekeeper before they hit context.\n\n599,226 -> 7,837 tokens (-98.7%).\n\nMIT repo in the reply.",
+  "name": "GBS Playbook 01 - Token-Budget & Usage Autopilot",
+  "main_text": "Your agent burns tokens on build logs, lockfiles and base64 blobs.\n\nGBS Playbook 01: Token-Budget & Usage Autopilot. Gate shell output, web fetches and logs through token-gatekeeper before they hit context.\n\n599,226 -> 7,837 tokens (-98.7%).\n\nMIT repo in the reply.",
   "main_images": [
     "playbook01-cards/card_01_cover.png",
     "playbook01-cards/card_02_problem.png",
@@ -156,7 +156,7 @@ MAIN POST (native carousel, no outbound link)
   ------------------------------------------------------------
   | Your agent burns tokens on build logs, lockfiles and base64 blobs.
   | 
-  | GBK Playbook 01: Token-Budget & Usage Autopilot. Gate shell output, web fetches and logs through token-gatekeeper before they hit context.
+  | GBS Playbook 01: Token-Budget & Usage Autopilot. Gate shell output, web fetches and logs through token-gatekeeper before they hit context.
   | 
   | 599,226 -> 7,837 tokens (-98.7%).
   | 
@@ -179,7 +179,7 @@ FIRST REPLY (link-in-reply, chained to the main post)
     1. playbook01-cards/card_05_install.png  [PNG 1600x1050, 114.3 KiB, sha256 ca5cc9c56fff]
 
 INTENT LINK (opens the X composer prefilled with main_text; attach images by hand)
-  https://x.com/intent/post?text=Your%20agent%20burns%20tokens%20on%20build%20logs%2C%20lockfiles%20and%20base64%20blobs.%0A%0AGBK%20Playbook%2001%3A%20Token-Budget%20%26%20Usage%20Autopilot.%20Gate%20shell%20output%2C%20web%20fetches%20and%20logs%20through%20token-gatekeeper%20before%20they%20hit%20context.%0A%0A599%2C226%20-%3E%207%2C837%20tokens%20%28-98.7%25%29.%0A%0AMIT%20repo%20in%20the%20reply.
+  https://x.com/intent/post?text=Your%20agent%20burns%20tokens%20on%20build%20logs%2C%20lockfiles%20and%20base64%20blobs.%0A%0AGBS%20Playbook%2001%3A%20Token-Budget%20%26%20Usage%20Autopilot.%20Gate%20shell%20output%2C%20web%20fetches%20and%20logs%20through%20token-gatekeeper%20before%20they%20hit%20context.%0A%0A599%2C226%20-%3E%207%2C837%20tokens%20%28-98.7%25%29.%0A%0AMIT%20repo%20in%20the%20reply.
 
 x-drop PASSED: 11/11 checks passed, 0 failed
 ```
