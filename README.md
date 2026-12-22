@@ -210,6 +210,73 @@ x-drop PASSED: 11/11 checks passed, 0 failed
 - The intent link prefills text only; images must be attached by hand.
 - Publishing to the real X API was not exercised in this repository; the publish path is verified against a local mock of the X API v2 endpoints.
 
+## Phone approval queue (`scripts/x_queue.py`)
+
+A small self-hosted web app that works like a drafts folder you control from your phone. Drop manifests wait in a queue folder. When a post is ready, the open page pops it up by itself as a bottom sheet showing the full main text, up to 4 images, and the first reply (text, link, image), with **Approve & post**, **Not now** and **Skip**. The sheet is the confirm step: one deliberate tap on **Approve & post** publishes the main post with its images, then the first reply. Nothing is posted until you tap Approve.
+
+This is a local queue on the computer running it. It does **not** write to X's own Drafts folder; no X API endpoint for that was found.
+
+### Try it in demo mode (no token, cannot reach X)
+
+```bash
+mkdir -p demo-queue
+python3 scripts/x_queue.py --queue demo-queue --add examples/playbook01-drop.json
+python3 scripts/x_queue.py --demo --queue demo-queue
+# open http://127.0.0.1:8765/
+```
+
+Demo mode uses a simulated X inside the same process. It needs no token, makes no network calls, and is labelled **DEMO MODE: simulated X. Nothing can reach X.** on the page. Add `--demo-fail-reply playbook01-drop` to see a failed first reply and the **Retry first reply only** button, or `--demo-uncertain-reply playbook01-drop` to see the "Check X before retrying" state.
+
+### Run it for real
+
+```bash
+python3 scripts/x_queue.py --queue my-queue --add path/to/drop.json   # repeat for each post
+python3 scripts/x_queue.py --queue my-queue                           # live mode, http://127.0.0.1:8765/
+```
+
+`--add` copies the manifest and its images into the queue folder and rewrites image paths to be relative, so the queue is self-contained. Live mode reads the token only from `X_OAUTH2_ACCESS_TOKEN` on the server (same scopes as `x_drop.py`: `tweet.write`, `tweet.read`, `users.read`, `media.write`). The token is never sent to the browser, logged, or written to the queue or receipts. If it is not set, the page says so and Approve refuses.
+
+### How the queue behaves
+
+| Item | Behaviour |
+|---|---|
+| Queue items | Ordinary `x_drop.py` drop manifests (`<name>.json`) in the queue folder, linted with the same checks as `x_drop.py`. Images must be inside the queue folder. |
+| Status | `pending`, `publishing`, `posted`, `failed`, `skipped`, stored in `<queue>/.queue-state/` on disk, so it survives restarts. |
+| `ready_at` (optional) | Add `"ready_at": "2026-12-23T09:00:00-06:00"` to a manifest (no offset means the server's local time). The pop-up appears at that time. It only prompts and never auto-posts. |
+| Not now | Snoozes the post for 10 minutes (`--snooze-minutes N`); **Show now** brings it back early. The next ready post pops up. |
+| Skip | Marks the post skipped; **Move back to queue** restores it. |
+| Lint failure | The post shows why it fails and its Approve button is disabled; the server also refuses it. |
+| Result | After posting, the sheet shows the live links, then closes itself after about 4 seconds and the next ready post follows. |
+| Notes | The Notes box is saved on the server as you type and restored after a reload, app switch or eviction. Which sheet is open is also decided by the server, so the page comes back where you left it. |
+
+### Safety properties
+
+- **Approve is idempotent.** The item is claimed on disk before anything is sent. Double taps, reloads, concurrent requests, a second browser, or a second tap after posting return the current state and never post again. Only one server may serve a queue folder at a time.
+- **Main posted, reply failed.** If X clearly rejects the reply, the sheet says the main post is live, links it, and offers **Retry first reply only**. The main post is never sent again.
+- **Uncertain outcomes are never retried automatically.** If the connection drops or times out after a post request was sent, or X returns a 5xx, or the server restarts while a post request was in flight, the item is marked "may or may not have gone out. Check X before retrying" and has no retry button. Check your X profile, then post by hand if needed.
+- A restart during image upload, before any post request, returns the item to pending. A restart after the main post but before the reply request offers the reply-only retry.
+- An expired or revoked token (HTTP 401) shows a clear message telling you to set a fresh `X_OAUTH2_ACCESS_TOKEN` and restart; nothing is marked as posted.
+- Each publish writes `<queue>/.queue-state/<item>.receipt.json` with post ids, URLs, API calls and attempts, never the token.
+
+### Access and network
+
+- The server binds to `127.0.0.1` by default, so only the same computer can open it.
+- Any other bind address (for example `--host 0.0.0.0`) requires a passcode of at least 8 characters in the `X_QUEUE_PASSCODE` environment variable, otherwise the server refuses to start. Set it with a hidden prompt, for example `read -rs X_QUEUE_PASSCODE && export X_QUEUE_PASSCODE`.
+- Passcode checks use a constant-time comparison. After 5 wrong attempts the address is locked out, starting at 30 seconds and doubling up to 5 minutes. A successful login sets an `HttpOnly; SameSite=Strict` session cookie.
+- Every state-changing request must be JSON from the same origin. With a passcode it must also carry the session's CSRF token; without one it must carry the `X-Requested-With: x-queue` header.
+- Images are served only by item id and index, only from inside the queue folder; path traversal returns 404. Post text is rendered as text, never as HTML, and a strict Content-Security-Policy is sent.
+- **Using it from your phone:** the phone must be able to reach the computer running the server. Binding to the network needs the passcode, and plain HTTP on a shared Wi-Fi or hotspot is not private: anyone on that network could read the passcode and session. Prefer a private tunnel or VPN (for example Tailscale or an SSH tunnel) or put HTTPS in front of it, and do not expose it to the public internet.
+
+### Phone notifications when the page is closed
+
+Not included. Notifying a closed page needs Web Push: HTTPS (a secure context), a service worker, and a push subscription. On iPhone and iPad, Web Push only works for a web app added to the Home Screen (iOS/iPadOS 16.4 or later), and permission must be requested from a tap. Sending a push also needs VAPID signing (ECDSA P-256), message encryption, and outbound HTTPS to the browser vendors' push services, which goes beyond a stdlib-only tool and would need a hosting setup with HTTPS. Notification action buttons (an Approve button inside the notification) are not supported by Safari, including iPhone Home Screen web apps, per MDN browser compatibility data; Chrome on Android supports them. Even where supported, a notification button would have to go through the same passcode session and the same idempotent Approve on the server. For now, keep the page open, or open it when you want to check the queue.
+
+### Verified
+
+- `python3 -m unittest discover -s tests -v` runs the queue tests against a local mock of the X API v2 on `127.0.0.1` and in demo mode, with the real `X_OAUTH2_ACCESS_TOKEN` removed from the environment. They cover: nothing posts before Approve; main then reply posted once; double taps and 8 concurrent Approves post once; restart after posting does not repost; restart mid-send is uncertain and never retried; dropped connection, timeout and 5xx are uncertain; 4xx returns to pending; expired token message; missing token refuses; reply failure then reply-only retry (double-tapped) without reposting the main post; reply timeout is uncertain with no retry; lint failure refused; changed manifest refused; `ready_at` only prompts; Not now, Skip, moving back to the queue and notes persist across restart; image path traversal returns 404; CSRF checks; text rendered as text; token absent from responses and files; second server on the same queue refused; non-loopback bind without passcode refused; passcode cookie flags, CSRF and lockout; demo mode without a token never contacts the mock.
+- A headless Chrome run at 390x844 in demo mode with the Playbook 01 content checked the pop-up, Not now, reload restore, lint failure, double tap, reply failure with reply-only retry, posted result and auto-close, and the uncertain state.
+- **Live publishing from the queue to the real X API was not exercised.** Only the mock and the demo simulation were used.
+
 ## License
 
 MIT © 2026 Benjamin Frohman. See [LICENSE](LICENSE).

@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a0b0d">
+<title>Sven approval queue</title>
+<style>
+:root{--bg:#0a0b0d;--panel:#111316;--panel2:#16191d;--line:#23282e;--em:#10b981;--em2:#34d399;--txt:#e8ecef;--mut:#8b949e;--red:#f87171;--amber:#fbbf24}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+body{padding:env(safe-area-inset-top) 0 calc(24px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:5;background:rgba(10,11,13,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:14px 16px 12px}
+.brand{display:flex;align-items:center;gap:10px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--em);box-shadow:0 0 12px var(--em)}
+h1{font-size:15px;letter-spacing:.14em;margin:0;font-weight:700;color:#d7dde2}
+h1 span{color:var(--em2)}
+.sub{color:#a7b0b8;font-size:12.5px;margin-top:4px}
+.demo{margin:10px 16px 0;padding:9px 12px;border-radius:10px;border:1px dashed var(--amber);color:var(--amber);font-size:13px;font-weight:600;background:rgba(251,191,36,.06)}
+.counts{display:flex;gap:8px;overflow-x:auto;padding:12px 16px 4px}
+.chip{flex:none;font-size:12px;padding:5px 10px;border-radius:999px;border:1px solid var(--line);color:var(--mut);background:var(--panel)}
+.chip b{color:var(--txt)}
+main{padding:8px 16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin:10px 0}
+.card.due{border-color:#1f5a45;box-shadow:0 0 0 1px rgba(16,185,129,.25) inset}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.name{font-weight:600;font-size:15px}
+.st{flex:none;font-size:11px;letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mut)}
+.st.pending{color:var(--em2);border-color:#1f5a45}
+.st.publishing{color:var(--amber);border-color:#6b4f12}
+.st.posted{color:#04130d;background:var(--em);border-color:var(--em)}
+.st.failed{color:var(--red);border-color:#6b2323}
+.meta{color:var(--mut);font-size:12.5px;margin-top:6px}
+.btns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+button{font:inherit;border-radius:12px;padding:10px 14px;border:1px solid var(--line);background:var(--panel2);color:var(--txt)}
+button.primary{background:var(--em);border-color:var(--em);color:#04130d;font-weight:700}
+button.linkish{background:none;border:none;color:var(--em2);padding:8px 4px}
+button:disabled{opacity:.38;filter:grayscale(.8)}
+.errs{margin-top:8px;color:var(--red);font-size:13px}
+.errs div::before{content:"• "}
+.note{margin:14px 16px 0;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.note label{font-size:12px;color:var(--mut);letter-spacing:.08em;text-transform:uppercase}
+.note textarea{width:100%;margin-top:6px;min-height:64px;background:#0c0e10;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;resize:vertical}
+.saved{font-size:11.5px;color:var(--mut);margin-top:4px}
+a{color:var(--em2)}
+/* bottom sheet */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.62);opacity:0;pointer-events:none;transition:opacity .2s;z-index:10}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:11;max-height:92vh;display:flex;flex-direction:column;background:var(--panel);
+border-top:1px solid #1f5a45;border-radius:22px 22px 0 0;transform:translateY(105%);transition:transform .25s ease;box-shadow:0 -10px 40px rgba(16,185,129,.12)}
+body.sheet-open .scrim{opacity:1;pointer-events:auto}
+body.sheet-open .sheet{transform:translateY(0)}
+.grab{width:42px;height:5px;border-radius:3px;background:#2c3238;margin:9px auto 4px}
+.shead{padding:6px 18px 10px;border-bottom:1px solid var(--line)}
+.sdemo{display:inline-block;margin-left:8px;font-size:11px;padding:2px 7px;border-radius:999px;border:1px dashed var(--amber);color:var(--amber)}
+.kicker{font-size:11.5px;letter-spacing:.14em;color:var(--em2);font-weight:700}
+.sbody{overflow-y:auto;padding:12px 18px 8px;-webkit-overflow-scrolling:touch}
+.lbl{font-size:11.5px;letter-spacing:.1em;color:var(--mut);text-transform:uppercase;margin:12px 0 6px}
+.text{white-space:pre-wrap;word-wrap:break-word;font-size:16px}
+.imgs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.imgs.one{grid-template-columns:1fr}
+.imgs img{width:100%;border-radius:10px;border:1px solid var(--line);display:block;background:#000}
+.imgs .miss{border:1px dashed var(--red);color:var(--red);border-radius:10px;padding:20px;font-size:12px;text-align:center}
+.reply{border-left:3px solid var(--em);padding:4px 0 4px 12px;margin-top:4px}
+.sfoot{border-top:1px solid var(--line);padding:12px 18px calc(14px + env(safe-area-inset-bottom));background:var(--panel)}
+.sfoot .big{width:100%;padding:15px;font-size:17px;border-radius:14px}
+.sfoot .pair{display:flex;gap:10px;margin-top:10px}
+.sfoot .pair button{flex:1}
+.result{padding:10px 12px;border-radius:12px;margin-bottom:10px;font-size:14.5px}
+.result.ok{background:rgba(16,185,129,.12);border:1px solid #1f5a45}
+.result.bad{background:rgba(248,113,113,.1);border:1px solid #6b2323}
+.result.warn{background:rgba(251,191,36,.1);border:1px solid #6b4f12}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--amber);border-right-color:transparent;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:20;background:#1b1f24;border:1px solid var(--line);padding:10px 14px;border-radius:12px;display:none;font-size:14px}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><div class="dot"></div><h1>SVEN <span>&middot;</span> APPROVAL QUEUE</h1></div>
+  <div class="sub">Nothing is posted until you tap Approve. Local queue on your computer, not X Drafts.</div>
+</header>
+<div id="demo" class="demo" hidden>DEMO MODE: simulated X. Nothing can reach X.</div>
+<div class="counts" id="counts"></div>
+<main id="list"></main>
+<section class="note">
+  <label for="note">Notes (saved as you type)</label>
+  <textarea id="note" placeholder="Scratch notes for this queue"></textarea>
+  <div class="saved" id="saved"></div>
+</section>
+
+<div class="scrim" id="scrim"></div>
+<section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sname">
+  <div class="grab"></div>
+  <div class="shead"><div class="kicker" id="kicker"></div><div class="name" id="sname"></div></div>
+  <div class="sbody" id="sbody"></div>
+  <div class="sfoot" id="sfoot"></div>
+</section>
+<div id="toast"></div>
+
+<script>
+(function(){
+"use strict";
+var closeScheduledFor = null;
+var pinned = null;
+var S = null, csrf = "", sheetId = null, busy = false, noteLoaded = false, noteTimer = null, closeTimer = null;
+var $ = function(id){ return document.getElementById(id); };
+
+function el(tag, cls, text){ var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined && text !== null) e.textContent = text; return e; }
+function toast(msg){ var t = $("toast"); t.textContent = msg; t.style.display = "block"; clearTimeout(t._h); t._h = setTimeout(function(){ t.style.display = "none"; }, 3500); }
+
+function api(path, body){
+  var h = {"Content-Type": "application/json", "X-Requested-With": "x-queue"};
+  if (csrf) h["X-CSRF-Token"] = csrf;
+  return fetch(path, {method: "POST", headers: h, body: JSON.stringify(body || {}), credentials: "same-origin"})
+    .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ return {status: r.status, body: j}; }); });
+}
+
+function refresh(){
+  return fetch("/api/state", {credentials: "same-origin", cache: "no-store"}).then(function(r){
+    if (r.status === 401) { location.reload(); return; }
+    return r.json();
+  }).then(function(j){ if (j) { S = j; csrf = j.csrf || ""; render(); } }).catch(function(){});
+}
+
+function fmtTime(iso){ try { var d = new Date(iso); return d.toLocaleString([], {month:"short", day:"numeric", hour:"numeric", minute:"2-digit"}); } catch(e){ return iso; } }
+
+function statusLabel(v){
+  if (v.status === "pending" && !v.lint_ok) return "lint failed";
+  if (v.status === "pending" && v.snoozed_until) return "snoozed";
+  if (v.status === "pending" && v.waiting) return "scheduled";
+  if (v.status === "failed" && v.failure === "reply_failed") return "reply failed";
+  if (v.status === "failed" && (v.failure === "uncertain" || v.failure === "reply_uncertain")) return "check X";
+  return v.status;
+}
+
+function render(){
+  $("demo").hidden = S.mode !== "demo";
+  var c = {due:0, scheduled:0, posted:0, failed:0, skipped:0};
+  S.items.forEach(function(v){
+    if (v.status === "posted") c.posted++;
+    else if (v.status === "failed") c.failed++;
+    else if (v.status === "skipped") c.skipped++;
+    else if (v.due) c.due++;
+    else c.scheduled++;
+  });
+  var cc = $("counts"); cc.textContent = "";
+  [["Ready", c.due], ["Waiting", c.scheduled], ["Posted", c.posted], ["Needs attention", c.failed], ["Skipped", c.skipped]].forEach(function(p){
+    var s = el("span", "chip"); s.appendChild(document.createTextNode(p[0] + " ")); s.appendChild(el("b", "", String(p[1]))); cc.appendChild(s);
+  });
+  if (!S.token_set) { var w = el("span", "chip", "X token not set on server"); w.style.color = "var(--red)"; cc.appendChild(w); }
+
+  var list = $("list"); list.textContent = "";
+  if (!S.items.length) list.appendChild(el("div", "meta", "The queue is empty. Add a drop manifest with: python3 scripts/x_queue.py --queue <folder> --add drop.json"));
+  S.items.forEach(function(v){
+    var card = el("div", "card" + (v.due ? " due" : ""));
+    var row = el("div", "row"); row.appendChild(el("div", "name", v.name)); row.appendChild(el("div", "st " + v.status, statusLabel(v))); card.appendChild(row);
+    var bits = [];
+    bits.push(v.main_images.length + " image" + (v.main_images.length === 1 ? "" : "s"));
+    if (v.has_reply) bits.push("first reply" + (v.reply_images.length ? " + " + v.reply_images.length + " image" : ""));
+    if (v.ready_at) bits.push("ready " + fmtTime(v.ready_at));
+    if (v.snoozed_until) bits.push("snoozed until " + fmtTime(v.snoozed_until));
+    card.appendChild(el("div", "meta", bits.join(" · ")));
+    if (!v.lint_ok && v.status === "pending") { var er = el("div", "errs"); v.errors.forEach(function(x){ er.appendChild(el("div", "", x)); }); card.appendChild(er); }
+    if (v.status === "pending" && v.error) card.appendChild(el("div", "errs", v.error));
+    if (v.main && v.main.url) { var m = el("div", "meta"); m.appendChild(document.createTextNode("Main post: ")); var a = el("a", "", v.main.url); a.href = v.main.url; a.target = "_blank"; a.rel = "noopener noreferrer"; m.appendChild(a); card.appendChild(m); }
+    var b = el("div", "btns");
+    if (v.status === "pending" && v.snoozed_until) { var sn = el("button", "linkish", "Show now"); sn.onclick = function(){ act("/api/show-now", {id: v.id}); }; b.appendChild(sn); }
+    else { var open = el("button", "linkish", "Review"); open.onclick = function(){ showSheet(v.id); pinned = v.id; }; b.appendChild(open); }
+    if (v.status === "skipped" && !v.main) { var u = el("button", "linkish", "Move back to queue"); u.onclick = function(){ act("/api/unskip", {id: v.id}); }; b.appendChild(u); }
+    card.appendChild(b);
+    list.appendChild(card);
+  });
+
+  if (!noteLoaded) { $("note").value = (S.ui && S.ui.note) || ""; noteLoaded = true; }
+
+  // Pop-up choice comes from the server, so a reload or app switch restores the same sheet.
+  var want = S.popup;
+  if (!want && pinned) { var pv = find(pinned); if (pv) want = pinned; else pinned = null; }
+  if (sheetId && !want) { var cur = find(sheetId); if (cur && cur.status === "publishing") want = sheetId; }
+  if (want) showSheet(want, true); else hideSheet();
+}
+
+function find(id){ for (var i = 0; i < S.items.length; i++) if (S.items[i].id === id) return S.items[i]; return null; }
+
+function images(list){
+  var g = el("div", "imgs" + (list.length === 1 ? " one" : ""));
+  list.forEach(function(im, i){
+    if (im.url) { var x = el("img"); x.src = im.url; x.alt = "Image " + (i + 1); x.loading = "lazy"; g.appendChild(x); }
+    else g.appendChild(el("div", "miss", "Missing image: " + (im.name || "")));
+  });
+  return g;
+}
+
+function link(url){ var a = el("a", "", url); a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer"; return a; }
+
+function showSheet(id, auto){
+  var v = find(id); if (!v) return;
+  var changed = sheetId !== id;
+  sheetId = id;
+  if (changed) clearTimeout(closeTimer);
+  $("sname").textContent = v.name;
+  var k = v.status === "publishing" ? "PUBLISHING" : v.status === "posted" ? "POSTED" : v.status === "failed" ? "NEEDS ATTENTION" : (S.mode === "demo" ? "READY FOR YOUR CHECK · DEMO" : "READY FOR YOUR CHECK");
+  $("kicker").textContent = k;
+  var body = $("sbody"); var scroll = changed ? 0 : body.scrollTop; body.textContent = "";
+
+  if (v.status === "posted") {
+    var ok = el("div", "result ok", (S.mode === "demo" ? "Demo: simulated post. Nothing went to X. " : "Posted. ") );
+    if (v.main) { ok.appendChild(document.createTextNode("Main: ")); ok.appendChild(link(v.main.url)); }
+    if (v.reply) { ok.appendChild(el("br")); ok.appendChild(document.createTextNode("First reply: ")); ok.appendChild(link(v.reply.url)); }
+    body.appendChild(ok);
+  } else if (v.status === "failed") {
+    var bad = el("div", "result" + ((v.failure === "uncertain" || v.failure === "reply_uncertain") ? " warn" : " bad"));
+    bad.appendChild(el("div", "", v.error || "Failed."));
+    if (v.main) { bad.appendChild(document.createTextNode("Live main post: ")); bad.appendChild(link(v.main.url)); }
+    body.appendChild(bad);
+  } else if (v.status === "publishing") {
+    var p = el("div", "result warn"); p.appendChild(el("span", "spin")); p.appendChild(document.createTextNode("Publishing… keep this open or come back later; the result is saved.")); body.appendChild(p);
+  } else if (v.status === "pending" && v.error) {
+    body.appendChild(el("div", "result bad", v.error));
+  }
+  if (!v.lint_ok) { var er = el("div", "result bad"); er.appendChild(el("b", "", "Fails lint, cannot be approved:")); v.errors.forEach(function(x){ er.appendChild(el("div", "", x)); }); body.appendChild(er); }
+
+  body.appendChild(el("div", "lbl", "Main post" + (v.main_length != null ? " · " + v.main_length + "/280" : "")));
+  body.appendChild(el("div", "text", v.main_text));
+  if (v.main_images.length) body.appendChild(images(v.main_images));
+  if (v.has_reply) {
+    body.appendChild(el("div", "lbl", "First reply" + (v.reply_length != null ? " · " + v.reply_length + "/280" : "")));
+    var rp = el("div", "reply"); rp.appendChild(el("div", "text", v.reply_text));
+    if (v.reply_images.length) rp.appendChild(images(v.reply_images));
+    body.appendChild(rp);
+  }
+  body.scrollTop = scroll;
+
+  var foot = $("sfoot"); foot.textContent = "";
+  var verb = S.mode === "demo" ? " (demo)" : " to X";
+  if (v.status === "pending") {
+    var ap = el("button", "primary big", "Approve & post" + verb); ap.id = "approve";
+    ap.disabled = !v.lint_ok || busy || !S.token_set;
+    ap.onclick = function(){ if (busy) return; busy = true; ap.disabled = true; ap.textContent = "Sending…";
+      act("/api/approve", {id: v.id, sha256: v.sha256}).then(function(){ busy = false; }); };
+    foot.appendChild(ap);
+    var pair = el("div", "pair");
+    var nn = el("button", "", "Not now"); nn.id = "notnow"; nn.onclick = function(){ act("/api/not-now", {id: v.id}); };
+    var sk = el("button", "", "Skip"); sk.id = "skip"; sk.onclick = function(){ act("/api/skip", {id: v.id}); };
+    pair.appendChild(nn); pair.appendChild(sk); foot.appendChild(pair);
+  } else if (v.status === "publishing") {
+    var w = el("button", "big", "Publishing…"); w.disabled = true; foot.appendChild(w);
+  } else if (v.status === "failed") {
+    if (v.failure === "reply_failed") {
+      var rr = el("button", "primary big", "Retry first reply only" + verb); rr.id = "retry"; rr.disabled = busy;
+      rr.onclick = function(){ busy = true; rr.disabled = true; act("/api/retry-reply", {id: v.id}).then(function(){ busy = false; }); };
+      foot.appendChild(rr);
+    }
+    var pair2 = el("div", "pair");
+    var d = el("button", "", "Dismiss"); d.onclick = function(){ act("/api/not-now", {id: v.id}); }; pair2.appendChild(d);
+    if (v.failure !== "uncertain") { var sk2 = el("button", "", "Skip"); sk2.onclick = function(){ act("/api/skip", {id: v.id}); }; pair2.appendChild(sk2); }
+    foot.appendChild(pair2);
+  } else {
+    var dn = el("button", "big", "Done"); dn.onclick = function(){ act("/api/not-now", {id: v.id}); }; foot.appendChild(dn);
+  }
+  document.body.classList.add("sheet-open");
+
+  if (v.status === "posted" && !v.result_seen && closeScheduledFor !== v.id) {
+    closeScheduledFor = v.id;
+    clearTimeout(closeTimer);
+    closeTimer = setTimeout(function(){ act("/api/not-now", {id: v.id}); }, 4000);  // result shown, then closes itself
+  }
+}
+
+function hideSheet(){ sheetId = null; closeScheduledFor = null; clearTimeout(closeTimer); document.body.classList.remove("sheet-open"); }
+
+function act(path, body){
+  pinned = null;
+  return api(path, body).then(function(r){
+    if (r.status >= 400) toast(r.body.error || ("Request failed (" + r.status + ")"));
+    return refresh();
+  }).catch(function(){ toast("Could not reach the queue server."); busy = false; });
+}
+
+// Notes: saved on the server as you type, restored after reload, app switch or eviction.
+$("note").addEventListener("input", function(){
+  var val = $("note").value; $("saved").textContent = "Saving…";
+  clearTimeout(noteTimer);
+  noteTimer = setTimeout(function(){
+    api("/api/note", {note: val}).then(function(r){ $("saved").textContent = r.status === 200 ? "Saved" : "Not saved"; });
+  }, 400);
+});
+document.addEventListener("visibilitychange", function(){
+  if (document.visibilityState === "hidden" && noteLoaded) {
+    var h = {"Content-Type": "application/json", "X-Requested-With": "x-queue"}; if (csrf) h["X-CSRF-Token"] = csrf;
+    try { fetch("/api/note", {method: "POST", headers: h, body: JSON.stringify({note: $("note").value}), keepalive: true, credentials: "same-origin"}); } catch(e){}
+  } else if (document.visibilityState === "visible") refresh();
+});
+window.addEventListener("pageshow", refresh);
+
+refresh();
+setInterval(refresh, 2000);
+})();
+</script>
+</body>
+</html>
