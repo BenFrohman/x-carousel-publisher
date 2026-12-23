@@ -14,6 +14,7 @@ The access token is read only from the environment, never printed, never written
 import argparse
 import datetime
 import hashlib
+import http.client
 import json
 import os
 import re
@@ -400,9 +401,20 @@ class XClient:
                 raw = resp.read()
         except urllib.error.HTTPError as e:
             detail = e.read().decode("utf-8", "replace")[:500].replace(self._token, "[redacted]")
-            raise DropError("X API %s returned HTTP %d: %s" % (path, e.code, detail))
+            err = DropError("X API %s returned HTTP %d: %s" % (path, e.code, detail))
+            err.kind = "http"
+            err.status = e.code
+            raise err
         except urllib.error.URLError as e:
-            raise DropError("X API %s unreachable: %s" % (path, e.reason))
+            err = DropError("X API %s unreachable: %s" % (path, e.reason))
+            # The connection never completed, so the request was not sent: safe to retry later.
+            err.kind = "unreachable"
+            raise err
+        except (OSError, http.client.HTTPException) as e:
+            # Sent, but the connection broke or timed out before a full response arrived.
+            err = DropError("X API %s: no complete response (%s)" % (path, e.__class__.__name__))
+            err.kind = "no_response"
+            raise err
         try:
             return json.loads(raw.decode("utf-8")) if raw else {}
         except ValueError:

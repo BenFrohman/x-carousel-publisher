@@ -2,3 +2,6 @@ __pycache__/
 *.pyc
 drop-receipt.json
 x-drop-bundle/
+.queue-state/
+queue/
+demo-queue/

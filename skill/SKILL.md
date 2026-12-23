@@ -50,6 +50,24 @@ Image paths are relative to the manifest file.
      Uploads the 4 main images to `/2/media/upload`, posts the main carousel, uploads the reply image, posts the reply with `reply.in_reply_to_tweet_id` set to the main post id, and writes `drop-receipt.json` with both post URLs. Without `--confirm` it refuses and exits `1`.
 7. **Verify.** Open both URLs from the receipt: the main post shows 4 cards and no link; the first reply is directly under it with Card 5 and the repo link. If the main post went live but the reply failed, the receipt says so; post the reply by hand right away.
 
+## Phone approval queue (optional)
+
+To let the human approve posts from their phone instead of confirming in chat, stage drops in a queue folder and run the local approval queue:
+
+```bash
+python3 scripts/x_queue.py --queue my-queue --add drop.json
+python3 scripts/x_queue.py --demo --queue my-queue     # demo: simulated X, no token, cannot reach api.x.com
+python3 scripts/x_queue.py --queue my-queue            # live: token only from X_OAUTH2_ACCESS_TOKEN on the server
+```
+
+- Each ready post pops up on the open page as a bottom sheet with full text, images and first reply. Only the human's tap on **Approve & post** publishes. Never approve, retry or script taps on the human's behalf.
+- An optional `ready_at` time in the manifest makes the pop-up appear then; it only prompts, never posts.
+- The queue is local to the computer running it and does not write to X's Drafts folder.
+- If the sheet says "Check X before retrying", the outcome is unknown. Tell the human to check their X profile; do not retry or repost.
+- If the main post is live but the reply failed, the human can tap **Retry first reply only**, or post the reply by hand.
+- Keep the default `127.0.0.1` bind unless the human asks for phone access over their network; any other bind needs `X_QUEUE_PASSCODE`, and plain HTTP on a shared network is not private. Never expose it publicly.
+- Use `--demo` for any test or demonstration.
+
 ## Install as a Grok Bot skill
 
 ```bash
