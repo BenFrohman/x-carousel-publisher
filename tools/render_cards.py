@@ -150,11 +150,11 @@ def card_cover(d, tmp):
     <div class='copy'>
       <div class='tag'>GBS PLAYBOOK 04 // SVEN</div>
       <h1 class='cover'>X CAROUSEL<span>PUBLISHER</span></h1>
-      <div class='sub'>One-command 4-card native carousel + instant link-in-reply drops built for maximum X reach</div>
+      <div class='sub'>One manifest, one command, a native 4-card carousel on X with no outbound link</div>
       <div class='meta'><div class='chip'>SKILL.md</div><div class='chip'>x_drop.py</div><div class='chip'>DROP RECEIPT</div><div class='chip'>MIT</div></div>
     </div>
     <div class='name'><b>SVEN</b>GBS MASCOT</div>
-    {footer("X CAROUSEL & REPLY-CHAIN PUBLISHER", "PLAYBOOK 04 / 04")}
+    {footer("X CAROUSEL PUBLISHER", "PLAYBOOK 04 / 04")}
     """
     return page(body, css)
 
@@ -192,39 +192,36 @@ def card_why(d):
     body = f"""
     {header("WHY")}
     <div class='wrap'>
-      <div class='kicker'><b>01</b> / WHY LINK-IN-REPLY WINS</div>
-      <h2 class='head'>Keep the link out of the main post.</h2>
+      <div class='kicker'><b>01</b> / END WITH THE REPO NAME</div>
+      <h2 class='head'>One post. No links. No self-reply.</h2>
       <div class='cols'>
         <div class='col'>
-          <div class='ct'><h3>Link in main post</h3><span class='badge dim'>OUTBOUND URL</span></div>
+          <div class='ct'><h3>Link in the main post</h3><span class='badge dim'>URL</span></div>
           <div class='post'>
             <div class='ph'>MAIN POST</div>
             <div class='pt'>New playbook is live. Grab it here:<br><span class='link'>github.com/owner/repo</span></div>
           </div>
           <div class='verdict'>
-            <div class='lbl'>FEED DISTRIBUTION</div>
-            <div class='v'>Throttled</div>
-            <div class='d'>An outbound URL sends readers off X, and link posts are widely reported to get less feed distribution.</div>
+            <div class='lbl'>NOT MY DEFAULT</div>
+            <div class='v'>Leave the URL out</div>
+            <div class='d'>I suspect outbound links cost reach. That is my own guess, not a measured fact.</div>
           </div>
         </div>
         <div class='col good'>
-          <div class='ct'><h3>Native carousel + link-in-reply</h3><span class='badge'>PROPAGATION-FIRST</span></div>
+          <div class='ct'><h3>Native carousel</h3><span class='badge'>DEFAULT</span></div>
           <div class='post'>
             <div class='ph'>MAIN POST &middot; 4 NATIVE IMAGES &middot; NO LINK</div>
             <div class='ths'>{thumb(t[0],'01')}{thumb(t[1],'02')}{thumb(t[2],'03')}{thumb(t[3],'04')}</div>
-            <div class='arrow'>&#8627; IMMEDIATE SELF-REPLY &middot; reply.in_reply_to_tweet_id</div>
-            <div class='chain'>{thumb(t[4],'05')}
-              <div><div class='ph'>FIRST REPLY &middot; CARD 5 + REPO LINK</div>
-              <div class='pt mono' style='font-size:18px'>MIT repo:<br><span class='link'>github.com/BenFrohman/token-budget-autopilot</span></div></div>
-            </div>
+            <div class='pt' style='margin-top:24px'>On GitHub: BenFrohman/token-budget-autopilot</div>
           </div>
           <div class='verdict'>
-            <div class='v'>Full native reach + zero friction for readers who click in</div>
+            <div class='v'>Give the link to people who ask for it</div>
+            <div class='d'>My posting strategy. The tool checks the format; it doesn't measure reach.</div>
           </div>
         </div>
       </div>
     </div>
-    {footer("GBS PLAYBOOK 04 // SVEN", "LINK-IN-REPLY")}
+    {footer("GBS PLAYBOOK 04 // SVEN", "ONE POST")}
     """
     return page(body, css)
 
@@ -235,7 +232,7 @@ def card_manifest(d):
     css = """
     .cols { display:grid; grid-template-columns: 760px 1fr; gap:32px; margin-top:38px; }
     .code { border:1px solid #1E232B; background:#0B0D10; padding:26px 28px; height:620px; }
-    .code pre { font-size:18px; line-height:1.62; }
+    .code pre { font-size:18px; line-height:1.62; white-space:pre-wrap; overflow-wrap:anywhere; }
     .k { color:#A6B0BD; }
     .s { color:#F4F6F8; }
     .c { color:#6F7884; }
@@ -248,9 +245,7 @@ def card_manifest(d):
     .row .d b { color:#F4F6F8; font-weight:600; }
     """
     main_len = v["main"]["length"]
-    reply_len = v["reply"]["length"]
     imgs = v["main"]["images"]
-    rimg = v["reply"]["images"][0]
     j = lambda s: e(json.dumps(s, ensure_ascii=False))
     lines = ['{',
              f'  <span class="k">"name"</span>: <span class="s">{j(m["name"])}</span>,',
@@ -258,10 +253,7 @@ def card_manifest(d):
     lines.append('  <span class="k">"main_images"</span>: [')
     for i, p in enumerate(m["main_images"]):
         lines.append(f'    <span class="s">{j(p)}</span>' + ("," if i < 3 else ""))
-    lines.append('  ],')
-    lines.append(f'  <span class="k">"reply_text"</span>: <span class="s">"MIT repo: https://github.com/</span>')
-    lines.append(f'    <span class="s">BenFrohman/token-budget-autopilot\\n..."</span>,')
-    lines.append(f'  <span class="k">"reply_images"</span>: [<span class="s">{j(m["reply_images"][0])}</span>]')
+    lines.append('  ]')
     lines.append('}')
     code = "\n".join(lines)
     body = f"""
@@ -276,10 +268,10 @@ def card_manifest(d):
             <div class='d'>&le; 280 X-weighted chars &middot; zero outbound links &middot; zero hashtag spam<br>Live example: <b>{main_len}/280 chars, {len(v['main']['links'])} links, {len(v['main']['hashtags'])} hashtags</b></div></div>
           <div class='row'><div class='h'><span class='f'>main_images</span><span class='st'>1&ndash;4 CARDS</span></div>
             <div class='d'>PNG/JPG checked by header &middot; dimensions read &middot; &le; 5 MiB each<br>Live example: <b>{len(imgs)} &times; {imgs[0]['format']} {imgs[0]['width']}&times;{imgs[0]['height']}</b></div></div>
-          <div class='row'><div class='h'><span class='f'>reply_text</span><span class='st'>LINK LIVES HERE</span></div>
-            <div class='d'>Repo URL for the immediate first reply &middot; URLs count as 23<br>Live example: <b>{reply_len}/280 chars, {len(v['reply']['links'])} links</b></div></div>
-          <div class='row'><div class='h'><span class='f'>reply_images</span><span class='st'>CARD 5</span></div>
-            <div class='d'>Install / quickstart card attached to the reply<br>Live example: <b>{rimg['format']} {rimg['width']}&times;{rimg['height']}</b></div></div>
+          <div class='row'><div class='h'><span class='f'>last line</span><span class='st'>PLAIN TEXT</span></div>
+            <div class='d'>{e(m['main_text'].splitlines()[-1])}</div></div>
+          <div class='row'><div class='h'><span class='f'>reply</span><span class='st'>OFF BY DEFAULT</span></div>
+            <div class='d'>Optional self-reply &middot; turn on in the manifest or with <b>--with-reply</b></div></div>
           <div class='row'><div class='h'><span class='f'>dry-run verdict</span><span class='st'>EXIT {"0" if d["dry_ok"] else "1"}</span></div>
             <div class='d'>Live example: <b>{d['passed']}/{d['total']} checks passed</b></div></div>
         </div>
@@ -315,7 +307,7 @@ def card_flow(d):
     drop.json --dry-run</pre>
           <ul class='steps'>
             <li data-n='01'>Lint text, links, hashtags and images</li>
-            <li data-n='02'>Print a full preview of main post + first reply</li>
+            <li data-n='02'>Print a preview of the main post</li>
             <li data-n='03'>Emit a URL-encoded <span>x.com/intent/post</span> link</li>
             <li data-n='04'>Exit 0 on pass, 1 on any failure</li>
           </ul>
@@ -327,7 +319,7 @@ def card_flow(d):
           <ul class='steps'>
             <li data-n='01'>Re-runs the full lint first</li>
             <li data-n='02'>Exports main_post.txt + main_01&ndash;04 images</li>
-            <li data-n='03'>Exports first_reply.txt + reply_01 (Card 5)</li>
+            <li data-n='03'>Exports a self-reply only if enabled</li>
             <li data-n='04'>Adds intent_url.txt and a README of steps</li>
           </ul>
         </div>
@@ -339,8 +331,8 @@ def card_flow(d):
             <li data-n='01'>Refuses to publish without <span>--confirm</span></li>
             <li data-n='02'>Uploads images via <span>POST /2/media/upload</span></li>
             <li data-n='03'>Posts the main carousel with <span>media.media_ids</span></li>
-            <li data-n='04'>Chains the reply with <span>reply.in_reply_to_tweet_id</span></li>
-            <li data-n='05'>Writes <span>drop-receipt.json</span> with both post URLs</li>
+            <li data-n='04'>Posts a self-reply only if enabled</li>
+            <li data-n='05'>Writes <span>drop-receipt.json</span> with the post URL</li>
           </ul>
         </div>
       </div>

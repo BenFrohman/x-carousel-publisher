@@ -21,11 +21,13 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - name: Compile
-        run: python3 -m py_compile scripts/x_drop.py scripts/x_queue.py tests/test_x_drop.py tests/test_x_queue.py tools/render_cards.py
+        run: python3 -m py_compile scripts/x_drop.py scripts/x_queue.py tests/test_x_drop.py tests/test_x_queue.py tests/test_optional_reply.py tools/render_cards.py
       - name: Unit tests (includes local mock X API v2 end-to-end publish)
         run: python3 -m unittest discover -s tests -v
       - name: Example drop dry-run
         run: python3 scripts/x_drop.py examples/playbook01-drop.json --dry-run
+      - name: Optional reply example dry-run
+        run: python3 scripts/x_drop.py examples/playbook01-optional-reply.json --dry-run --with-reply
       - name: Example drop validate (JSON)
         run: python3 scripts/x_drop.py validate examples/playbook01-drop.json --json
       - name: Approval queue CLI help and demo add

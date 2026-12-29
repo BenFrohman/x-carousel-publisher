@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""x_drop.py - propagation-first X drops: 4-card native carousel + link-in-reply.
+"""x_drop.py - X drops: 4-card native carousel with an optional self-reply (off by default).
 
 Zero-dependency (Python 3.9+ stdlib only).
 
@@ -45,7 +45,7 @@ URL_RE = re.compile(
     r"(?:/[^\s<>\"']*)?)"
 )
 HASHTAG_RE = re.compile(r"(?<![\w&])#(\w*[^\W\d]\w*)", re.UNICODE)
-KNOWN_KEYS = {"name", "main_text", "main_images", "reply_text", "reply_images"}
+KNOWN_KEYS = {"name", "main_text", "main_images", "reply", "reply_text", "reply_images"}
 
 
 class DropError(Exception):
@@ -170,7 +170,8 @@ def load_manifest(path):
     return data, hashlib.sha256(raw).hexdigest()
 
 
-def validate(manifest_path, allow_links=False, max_hashtags=DEFAULT_MAX_HASHTAGS):
+def validate(manifest_path, allow_links=False, max_hashtags=DEFAULT_MAX_HASHTAGS, with_reply=None):
+    """Lint a manifest. with_reply=True/False overrides the manifest; None follows it."""
     checks = []
     result = {"manifest": manifest_path, "ok": False, "checks": checks, "errors": [],
               "warnings": [], "main": None, "reply": None, "intent_url": None}
@@ -233,7 +234,7 @@ def validate(manifest_path, allow_links=False, max_hashtags=DEFAULT_MAX_HASHTAGS
         _check(checks, "main_text.length", n <= MAX_CHARS, "main_text is %d/%d X-weighted characters" % (n, MAX_CHARS))
         links = find_links(main_text)
         if links and not allow_links:
-            _check(checks, "main_text.links", False, "outbound link(s) in main_text: %s (move to reply_text, or pass --allow-links)" % ", ".join(links))
+            _check(checks, "main_text.links", False, "outbound link(s) in main_text: %s (use the plain repo name as owner/repo, or pass --allow-links)" % ", ".join(links))
         elif links:
             result["warnings"].append("links allowed in main_text via --allow-links: %s" % ", ".join(links))
             _check(checks, "main_text.links", True, "links allowed by flag")
@@ -246,7 +247,44 @@ def validate(manifest_path, allow_links=False, max_hashtags=DEFAULT_MAX_HASHTAGS
     else:
         result["main"] = {"text": None, "images": main_images}
 
+    # Legacy reply_text / reply_images still enable a reply. The nested "reply" block
+    # is off unless reply.enabled is true or --with-reply is passed.
+    if data.get("reply") is not None:
+        block = data["reply"]
+        legacy = any(k in data and data[k] not in (None, "", []) for k in ("reply_text", "reply_images"))
+        if legacy:
+            _check(checks, "reply.conflict", False, "use either the reply block or legacy reply_text / reply_images, not both")
+        data = dict(data)
+        if not isinstance(block, dict):
+            _check(checks, "reply.type", False, "reply must be an object with enabled, text and images")
+            data.pop("reply_text", None)
+            data.pop("reply_images", None)
+        else:
+            unknown_reply = sorted(set(block) - {"enabled", "text", "images"})
+            if unknown_reply:
+                _check(checks, "reply.keys", False, "unknown reply keys: %s" % ", ".join(unknown_reply))
+            enabled = block.get("enabled", False)
+            if not isinstance(enabled, bool):
+                _check(checks, "reply.enabled", False, "reply.enabled must be true or false")
+                enabled = False
+            if with_reply is not None:
+                enabled = with_reply
+            if not legacy:
+                if enabled:
+                    data["reply_text"] = block.get("text")
+                    data["reply_images"] = block.get("images")
+                    if data.get("reply_text") in (None, "") and data.get("reply_images") in (None, []):
+                        _check(checks, "reply.empty", False, "reply is enabled but has neither text nor images")
+                else:
+                    data.pop("reply_text", None)
+                    data.pop("reply_images", None)
+
+    if with_reply is False:
+        data = {k: v for k, v in data.items() if k not in ("reply_text", "reply_images")}
+
     has_reply = any(k in data and data[k] not in (None, "", []) for k in ("reply_text", "reply_images"))
+    if with_reply is True and not has_reply and not any(c["id"] == "reply.empty" for c in checks):
+        _check(checks, "reply.empty", False, "--with-reply needs reply content in the manifest")
     if has_reply:
         reply_text = text_field("reply_text", False) or ""
         reply_images = images_field("reply_images")
@@ -302,7 +340,7 @@ def render_preview(res):
     r = res.get("reply")
     out.append("")
     if r:
-        out.append("FIRST REPLY (link-in-reply, chained to the main post)")
+        out.append("FIRST REPLY (optional self-reply, chained to the main post)")
         out.append("  " + "-" * 60)
         for line in (r.get("text") or "").split("\n"):
             out.append("  | " + line)
@@ -313,7 +351,7 @@ def render_preview(res):
         for i, im in enumerate(imgs, 1):
             out.append(_img_line(i, im))
     else:
-        out.append("FIRST REPLY: none in manifest")
+        out.append("FIRST REPLY: none (only the main post will be published)")
     if res.get("intent_url"):
         out.append("")
         out.append("INTENT LINK (opens the X composer prefilled with main_text; attach images by hand)")
@@ -344,6 +382,13 @@ def make_bundle(res, out_dir):
         f.write(m["text"])
     files.append("main_post.txt")
     files += cp_images("main", m.get("images") or [])
+    # Remove reply files left by an earlier export into the same folder.
+    stale = ["first_reply.txt"] + ["reply_%02d.%s" % (i, ext)
+                                   for i in range(1, MAX_IMAGES + 1) for ext in ("png", "jpg")]
+    for name in stale:
+        path = os.path.join(out_dir, name)
+        if os.path.isfile(path) or os.path.islink(path):
+            os.remove(path)
     r = res.get("reply")
     if r:
         with open(os.path.join(out_dir, "first_reply.txt"), "w", encoding="utf-8") as f:
@@ -361,8 +406,10 @@ def make_bundle(res, out_dir):
         "3. Review, then post it yourself.",
     ]
     if r:
-        steps += ["4. Immediately reply to your own post with first_reply.txt%s." % (
+        steps += ["4. Optionally reply to your own post with first_reply.txt%s." % (
             (" and " + ", ".join(n for n in files if n.startswith("reply_"))) if any(n.startswith("reply_") for n in files) else "")]
+    else:
+        steps += ["4. Do not add a self-reply. Give the link only to people who ask for it in their replies."]
     steps += ["", "Nothing in this bundle is posted automatically."]
     with open(os.path.join(out_dir, "README.txt"), "w", encoding="utf-8") as f:
         f.write("\n".join(steps) + "\n")
@@ -491,7 +538,7 @@ def _write_receipt(path, receipt):
 
 # ----------------------------------------------------------------- main
 def build_parser():
-    p = argparse.ArgumentParser(prog="x_drop.py", description="Propagation-first X drops: 4-card native carousel + link-in-reply.")
+    p = argparse.ArgumentParser(prog="x_drop.py", description="X drops: 4-card native carousel with an optional self-reply (off by default).")
     p.add_argument("command", nargs="?", help="'validate' or the manifest path")
     p.add_argument("manifest", nargs="?", help="drop.json (when the first argument is 'validate')")
     mode = p.add_mutually_exclusive_group()
@@ -500,6 +547,11 @@ def build_parser():
     mode.add_argument("--publish", action="store_true", help="upload media and post via the X API v2 (requires --confirm)")
     p.add_argument("--confirm", action="store_true", help="explicit human confirmation required by --publish")
     p.add_argument("--allow-links", action="store_true", help="allow outbound links in main_text")
+    reply_mode = p.add_mutually_exclusive_group()
+    reply_mode.add_argument("--with-reply", dest="with_reply", action="store_true", default=None,
+                            help="enable the self-reply stored in the manifest (off by default)")
+    reply_mode.add_argument("--no-reply", dest="with_reply", action="store_false",
+                            help="publish only the main post, including for legacy manifests with a reply")
     p.add_argument("--max-hashtags", type=int, default=DEFAULT_MAX_HASHTAGS, help="hashtag-spam threshold for main_text (default 2)")
     p.add_argument("--api-base", default=os.environ.get("X_API_BASE", DEFAULT_API_BASE), help="X API base URL (default %s)" % DEFAULT_API_BASE)
     p.add_argument("--receipt", default="drop-receipt.json", help="receipt path for --publish (default drop-receipt.json)")
@@ -524,7 +576,8 @@ def main(argv=None):
         build_parser().print_usage(sys.stderr)
         return 2
 
-    res = validate(manifest, allow_links=args.allow_links, max_hashtags=args.max_hashtags)
+    res = validate(manifest, allow_links=args.allow_links, max_hashtags=args.max_hashtags,
+                   with_reply=args.with_reply)
     out = {"mode": None, "validation": res, "ok": res["ok"]}
 
     if args.publish:
