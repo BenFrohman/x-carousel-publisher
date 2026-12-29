@@ -552,12 +552,20 @@ class ApprovalTests(QueueBase):
         src = os.path.join(self.tmp, "src")
         shutil.copytree(os.path.join(ROOT, "examples"), src)
         r = subprocess.run([sys.executable, os.path.join(SCRIPTS, "x_queue.py"), "--queue", self.qdir,
+                            "--add", os.path.join(src, "playbook01-optional-reply.json"), "--with-reply"],
+                           capture_output=True, text=True, timeout=20)
+        opt = self.item("playbook01-optional-reply")
+        self.assertTrue(opt["lint_ok"], opt["errors"])
+        self.assertTrue(opt["has_reply"])
+        self.assertEqual(self.req("GET", "/img/playbook01-optional-reply/reply/0")[0], 200)
+        r = subprocess.run([sys.executable, os.path.join(SCRIPTS, "x_queue.py"), "--queue", self.qdir,
                             "--add", os.path.join(src, "playbook01-drop.json")], capture_output=True, text=True, timeout=20)
         self.assertEqual(r.returncode, 0, r.stderr)
         v = self.item("playbook01-drop")
         self.assertTrue(v["lint_ok"], v["errors"])
         self.assertEqual(len(v["main_images"]), 4)
-        self.assertEqual(self.req("GET", "/img/playbook01-drop/reply/0")[0], 200)
+        self.assertFalse(v["has_reply"])
+        self.assertEqual(self.req("GET", "/img/playbook01-drop/reply/0")[0], 404)
 
 
 class PasscodeTests(QueueBase):

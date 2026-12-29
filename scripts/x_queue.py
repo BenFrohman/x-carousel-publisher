@@ -3,7 +3,7 @@
 
 A small self-hosted, stdlib-only web app. Drop manifests (the same JSON files
 x_drop.py uses) sit in a queue folder. Your phone shows each ready post as a
-bottom-sheet pop-up with the full text, up to 4 images and the first reply,
+bottom-sheet pop-up with the full text, up to 4 images and any enabled self-reply,
 plus "Approve & post" and "Not now". Nothing is posted until you tap Approve.
 
   python3 scripts/x_queue.py --demo --queue ./my-queue          # simulated X, no token, cannot reach api.x.com
@@ -811,12 +811,17 @@ def build_parser():
     p.add_argument("--snooze-minutes", type=int, default=DEFAULT_SNOOZE_MIN, help="how long Not now hides a post (default 10)")
     p.add_argument("--allow-links", action="store_true", help="allow outbound links in main_text (same as x_drop.py)")
     p.add_argument("--add", metavar="MANIFEST", help="copy a drop manifest and its images into the queue, then exit")
+    reply_mode = p.add_mutually_exclusive_group()
+    reply_mode.add_argument("--with-reply", dest="with_reply", action="store_true", default=None,
+                            help="with --add: queue the manifest's self-reply as enabled")
+    reply_mode.add_argument("--no-reply", dest="with_reply", action="store_false",
+                            help="with --add: queue only the main post, without a self-reply")
     return p
 
 
-def add_to_queue(manifest, queue_dir):
+def add_to_queue(manifest, queue_dir, with_reply=None):
     """Copy a manifest and its images into the queue folder with relative image paths."""
-    res = x_drop.validate(manifest)
+    res = x_drop.validate(manifest, with_reply=with_reply)
     data, _ = x_drop.load_manifest(manifest)
     os.makedirs(queue_dir, exist_ok=True)
     stem = re.sub(r"[^A-Za-z0-9._-]", "-", os.path.splitext(os.path.basename(manifest))[0]).strip("-.") or "drop"
@@ -827,6 +832,20 @@ def add_to_queue(manifest, queue_dir):
         n += 1
     img_dir = os.path.join(queue_dir, item_id)
     out = dict(data)
+    nested = data.get("reply") is not None
+    failed_reply = [c["detail"] for c in res["checks"]
+                    if not c["ok"] and (nested or with_reply is True) and c["id"].startswith("reply")]
+    if failed_reply:
+        raise x_drop.DropError("cannot add: " + "; ".join(failed_reply))
+    if nested or with_reply is not None:
+        if res.get("reply"):
+            active = res["reply"]
+            out["reply"] = {"enabled": True, "text": active["text"], "images": []}
+        else:
+            out.pop("reply", None)
+        out.pop("reply_text", None)
+        if "reply_images" in data:
+            out.pop("reply_images", None)
     for key, part in (("main_images", "main"), ("reply_images", "reply")):
         imgs = (res.get(part) or {}).get("images") or []
         rels = []
@@ -838,7 +857,10 @@ def add_to_queue(manifest, queue_dir):
             name = "%s_%02d%s" % ("main" if part == "main" else "reply", i, ext)
             shutil.copyfile(im["path"], os.path.join(img_dir, name))
             rels.append(item_id + "/" + name)
-        if key in data or rels:
+        if part == "reply" and (nested or with_reply is not None):
+            if "reply" in out:
+                out["reply"]["images"] = rels
+        elif key in data or rels:
             out[key] = rels
     atomic_write_json(os.path.join(queue_dir, item_id + ".json"), out)
     return item_id
@@ -846,9 +868,12 @@ def add_to_queue(manifest, queue_dir):
 
 def main(argv=None):
     args = build_parser().parse_args(argv)
+    if args.with_reply is not None and not args.add:
+        print("ERROR: --with-reply and --no-reply are used with --add", file=sys.stderr)
+        return 2
     if args.add:
         try:
-            item_id = add_to_queue(args.add, args.queue)
+            item_id = add_to_queue(args.add, args.queue, with_reply=args.with_reply)
         except x_drop.DropError as e:
             print("ERROR: %s" % e, file=sys.stderr)
             return 1

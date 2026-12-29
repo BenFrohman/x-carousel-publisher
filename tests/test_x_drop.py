@@ -145,7 +145,7 @@ class DryRunTests(Base):
         out = json.loads(r.stdout)
         self.assertTrue(out["ok"])
         self.assertEqual(len(out["validation"]["main"]["images"]), 4)
-        self.assertEqual(len(out["validation"]["reply"]["images"]), 1)
+        self.assertIsNone(out["validation"]["reply"])
         self.assertEqual(out["validation"]["main"]["links"], [])
 
     def test_jpeg_accepted_with_dimensions(self):
